@@ -18,13 +18,13 @@
         <div
           class="dish-box-outframe"
           v-for="(order, index) in filteredData"
-          :key="order._id"
+          :key="order.cartItemId"
         >
           <div class="dish-box">
             <img :src="order.image" />
             <div class="info-frame">
               <div class="dish-info">
-                <div class="dish-name">{{ order.name }}</div>
+                <div class="dish-name">{{ order.dishName }}</div>
                 <div class="num-frame">
                   <div class="num-btn" @click="CountDishAmount('-', index)">
                     -
@@ -155,7 +155,7 @@ export default {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email(),
-            id: order._id,
+            cartItemId: order.cartItemId,
             amount: order.amount,
           }),
         });
@@ -187,7 +187,10 @@ export default {
         await request("/api/remove-orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email(), list: [order._id] }),
+          body: JSON.stringify({
+            email: email(),
+            cartItemIds: [order.cartItemId],
+          }),
         });
         filteredData.value.splice(index, 1);
       } catch (error) {
@@ -204,7 +207,7 @@ export default {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email(),
-            list: filteredData.value.map((order) => order._id),
+            cartItemIds: filteredData.value.map((order) => order.cartItemId),
           }),
         });
         filteredData.value = [];
@@ -221,8 +224,10 @@ export default {
     };
 
     const CompleteCheckout = async (checkout) => {
-      const purchasedIds = new Set(buyList.value.map((order) => order._id));
-      const orderIds = buyList.value.map((order) => order._id);
+      const purchasedIds = new Set(
+        buyList.value.map((order) => order.cartItemId)
+      );
+      const cartItemIds = buyList.value.map((order) => order.cartItemId);
       try {
         await request("/api/send-buy-orders", {
           method: "POST",
@@ -233,11 +238,11 @@ export default {
             total: checkout.total,
             code: checkout.code,
             date: checkout.date,
-            orderIds,
+            cartItemIds,
           }),
         });
         filteredData.value = filteredData.value.filter(
-          (order) => !purchasedIds.has(order._id)
+          (order) => !purchasedIds.has(order.cartItemId)
         );
         buyList.value = [];
         showCheck.value = false;

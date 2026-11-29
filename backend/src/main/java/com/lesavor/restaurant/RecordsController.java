@@ -1,11 +1,13 @@
 package com.lesavor.restaurant;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,12 +28,14 @@ public class RecordsController {
 
     @GetMapping("/get-orders")
     public ResponseEntity<?> orders(@RequestParam String email) {
-        return emailRequired(email, () -> mongoStore.findAll("orders", "email", normalizeEmail(email)));
+        return emailRequired(email, () -> mongoStore.findAll("orders", "email", normalizeEmail(email))
+                .stream().map(order -> exposeId(order, "cartItemId")).toList());
     }
 
     @GetMapping("/get-buy-orders")
     public ResponseEntity<?> purchases(@RequestParam String email) {
-        return emailRequired(email, () -> mongoStore.findAll("buys", "email", normalizeEmail(email)));
+        return emailRequired(email, () -> mongoStore.findAll("buys", "email", normalizeEmail(email))
+                .stream().map(order -> exposeId(order, "orderId")).toList());
     }
 
     @PostMapping("/send-orders")
@@ -39,11 +43,12 @@ public class RecordsController {
         String email = normalizeEmail(input.get("email"));
         if (email.isBlank()) return error("請先登入再加入購物車。");
 
-        Map<String, Object> order = pick(input, "email", "name", "amount", "price", "image", "check", "total");
+        Map<String, Object> order = pick(input,
+                "email", "dishId", "dishName", "amount", "price", "image", "check", "total");
         order.put("email", email);
         Map<String, Object> saved = mongoStore.save("orders", order);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "success", true, "message", "已加入購物車", "order", saved));
+                "success", true, "message", "已加入購物車", "order", exposeId(saved, "cartItemId")));
     }
 
     @PostMapping("/send-buy-orders")
@@ -55,19 +60,30 @@ public class RecordsController {
 
         Map<String, Object> purchase = pick(input, "email", "list", "total", "code", "date");
         purchase.put("email", email);
+        List<Map<String, Object>> orderItems = new ArrayList<>();
+        for (Object item : items) {
+            if (!(item instanceof Map<?, ?> itemData)) return error("訂單明細格式錯誤。");
+            Map<String, Object> orderItem = new LinkedHashMap<>();
+            for (String field : List.of("dishId", "dishName", "amount", "price", "image", "total")) {
+                if (itemData.containsKey(field)) orderItem.put(field, itemData.get(field));
+            }
+            orderItem.put("orderItemId", new ObjectId().toHexString());
+            orderItems.add(orderItem);
+        }
+        purchase.put("list", orderItems);
         Map<String, Object> saved = mongoStore.save("buys", purchase);
-        Object rawOrderIds = input.get("orderIds");
-        if (rawOrderIds instanceof List<?> orderIds) {
-            mongoStore.deleteOwned("orders", orderIds, email);
+        Object rawCartItemIds = input.get("cartItemIds");
+        if (rawCartItemIds instanceof List<?> cartItemIds) {
+            mongoStore.deleteOwned("orders", cartItemIds, email);
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "success", true, "message", "訂單已送出", "buy", saved));
+                "success", true, "message", "訂單已送出", "buy", exposeId(saved, "orderId")));
     }
 
     @PostMapping("/update-order")
     public ResponseEntity<?> updateOrder(@RequestBody Map<String, Object> input) {
         String email = normalizeEmail(input.get("email"));
-        String id = Objects.toString(input.get("id"), "");
+        String cartItemId = Objects.toString(input.get("cartItemId"), "");
         int amount;
         try {
             amount = Integer.parseInt(Objects.toString(input.get("amount"), ""));
@@ -75,7 +91,7 @@ public class RecordsController {
             return error("餐點數量格式錯誤。");
         }
         if (email.isBlank()) return error("請先登入。");
-        if (!mongoStore.updateOrderAmount(id, email, amount)) {
+        if (!mongoStore.updateOrderAmount(cartItemId, email, amount)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                     "success", false, "message", "找不到購物車餐點，或數量超出範圍。"));
         }
@@ -94,7 +110,8 @@ public class RecordsController {
 
     private ResponseEntity<?> removeOwned(String collection, Map<String, Object> input) {
         String email = normalizeEmail(input.get("email"));
-        Object rawIds = input.get("list");
+        String idField = collection.equals("orders") ? "cartItemIds" : "orderIds";
+        Object rawIds = input.get(idField);
         if (email.isBlank()) return error("請先登入。");
         if (!(rawIds instanceof List<?> ids)) return error("刪除清單格式錯誤。");
         mongoStore.deleteOwned(collection, ids, email);
@@ -115,6 +132,13 @@ public class RecordsController {
         for (String field : fields) {
             if (input.containsKey(field)) result.put(field, input.get(field));
         }
+        return result;
+    }
+
+    private Map<String, Object> exposeId(Map<String, Object> record, String fieldName) {
+        Map<String, Object> result = new LinkedHashMap<>(record);
+        Object id = result.remove("_id");
+        result.put(fieldName, id);
         return result;
     }
 

@@ -57,13 +57,13 @@ public class AccountController {
     public ResponseEntity<?> signup(@RequestBody Map<String, Object> input) {
         String email = text(input.get("email")).trim().toLowerCase(Locale.ROOT);
         String name = text(input.get("name")).trim();
-        String number = text(input.get("number")).trim();
+        String phoneNumber = text(input.get("phoneNumber")).trim();
         String password = text(input.get("password"));
 
         if (!EMAIL_PATTERN.matcher(email).matches()) {
             return error(HttpStatus.BAD_REQUEST, "請輸入有效的 E-mail。");
         }
-        if (name.isBlank() || number.isBlank() || password.isBlank()) {
+        if (name.isBlank() || phoneNumber.isBlank() || password.isBlank()) {
             return error(HttpStatus.BAD_REQUEST, "名稱、電話號碼與密碼不可空白。");
         }
         if (mongoStore.existsEmail(email)) {
@@ -73,7 +73,7 @@ public class AccountController {
         Map<String, Object> user = new LinkedHashMap<>();
         user.put("email", email);
         user.put("name", name);
-        user.put("number", number);
+        user.put("phoneNumber", phoneNumber);
         user.put("password", PASSWORD_ENCODER.encode(password));
         user.put("role", "user");
         user.put("provider", "local");
@@ -117,7 +117,7 @@ public class AccountController {
 
     private String createToken(Map<String, Object> user) {
         return JWT.create()
-                .withClaim("id", text(user.get("_id")))
+                .withClaim("userId", text(user.get("_id")))
                 .withClaim("role", text(user.get("role")))
                 .withExpiresAt(Instant.now().plus(24, ChronoUnit.HOURS))
                 .sign(Algorithm.HMAC256(jwtSecret));
@@ -125,10 +125,10 @@ public class AccountController {
 
     private Map<String, Object> publicUser(Map<String, Object> user) {
         Map<String, Object> safeUser = new LinkedHashMap<>();
-        safeUser.put("id", user.get("_id"));
+        safeUser.put("userId", user.get("_id"));
         safeUser.put("email", user.get("email"));
         safeUser.put("name", user.get("name"));
-        safeUser.put("number", user.get("number"));
+        safeUser.put("phoneNumber", user.get("phoneNumber"));
         safeUser.put("role", user.getOrDefault("role", "user"));
         return safeUser;
     }

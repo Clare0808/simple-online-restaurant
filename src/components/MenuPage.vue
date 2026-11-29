@@ -22,12 +22,12 @@
           <div
             class="dish-frame"
             v-for="dish in filteredList"
-            :key="dish.id"
+            :key="dish.dishId"
             @click="openOrder(dish)"
           >
             <img :src="dish.image" />
             <div class="dish-info-frame">
-              <div class="dish-name">{{ dish.name }}</div>
+              <div class="dish-name">{{ dish.dishName }}</div>
               <div class="dish-price">${{ dish.price }}</div>
             </div>
           </div>
@@ -121,7 +121,8 @@ export default {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email,
-            name: dish.name,
+            dishId: dish.dishId,
+            dishName: dish.dishName,
             amount,
             price: Number(dish.price) || 0,
             image: dish.image,

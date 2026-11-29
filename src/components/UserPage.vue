@@ -13,24 +13,24 @@
               </div>
               <div class="user-info">{{ userName }} 您好!</div>
               <div class="user-info">
-                {{ userNumber }}
+                {{ userPhoneNumber }}
               </div>
             </div>
             <div class="func-frame">
               <div class="sec-title">訂餐紀錄</div>
               <div class="non-content" v-if="showNonContent">尚無訂單紀錄</div>
               <div class="order-outframe">
-                <div v-for="order in filteredData" :key="order._id">
+                <div v-for="order in filteredData" :key="order.orderId">
                   <div class="order-frame">
                     <div class="order-code">{{ order.code }}</div>
                     <div class="order-date">{{ order.date }}</div>
                     <div
                       class="order-info-frame"
                       v-for="dish in order.list"
-                      :key="dish._id || dish.name"
+                      :key="dish.orderItemId"
                     >
                       <div class="order-info">
-                        <div class="order-dish">{{ dish.name }}</div>
+                        <div class="order-dish">{{ dish.dishName }}</div>
                         <div class="order-amount">x{{ dish.amount }}</div>
                       </div>
                     </div>
@@ -58,7 +58,7 @@ export default {
     const showSlide = ref(false);
     const filteredData = ref([]);
     const userName = ref("");
-    const userNumber = ref("");
+    const userPhoneNumber = ref("");
     const showNonContent = ref(false);
     const isAdmin = ref(false);
 
@@ -87,7 +87,7 @@ export default {
       const userMail = localStorage.getItem("userEmail");
       if (!userMail) {
         userName.value = "訪客";
-        userNumber.value = "請先登入";
+        userPhoneNumber.value = "請先登入";
         isAdmin.value = false;
         return;
       }
@@ -99,11 +99,11 @@ export default {
       if (!response.ok) throw new Error(data.message || "使用者資料載入失敗。");
 
       userName.value = data.name;
-      userNumber.value = data.number;
+      userPhoneNumber.value = data.phoneNumber;
       isAdmin.value = data.role === "admin";
 
-      if (!userNumber.value) {
-        userNumber.value = "電話尚未填入";
+      if (!userPhoneNumber.value) {
+        userPhoneNumber.value = "電話尚未填入";
       }
     };
 
@@ -124,7 +124,7 @@ export default {
       showSlide,
       filteredData,
       userName,
-      userNumber,
+      userPhoneNumber,
       showNonContent,
       isAdmin,
       GetOrderData,

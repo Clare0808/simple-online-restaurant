@@ -1,9 +1,9 @@
 <template>
   <div class="order-page">
     <div class="title">訂購菜色</div>
-    <img :src="selectedDish.image" :alt="selectedDish.name" />
+    <img :src="selectedDish.image" :alt="selectedDish.dishName" />
     <div class="dish-info-frame">
-      <div class="dish-name">{{ selectedDish.name }}</div>
+      <div class="dish-name">{{ selectedDish.dishName }}</div>
       <div class="dish-description">{{ selectedDish.description }}</div>
       <div class="dish-price">${{ selectedDish.price }}</div>
     </div>

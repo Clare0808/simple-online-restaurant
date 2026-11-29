@@ -33,7 +33,7 @@
           </div>
           <div class="input-frame">
             <div class="sec-title">電話號碼</div>
-            <input type="text" v-model.trim="number" />
+            <input type="text" v-model.trim="phoneNumber" />
           </div>
         </div>
         <div class="input-frame">
@@ -70,7 +70,7 @@ export default {
 
     const email = ref("");
     const name = ref("");
-    const number = ref("");
+    const phoneNumber = ref("");
     const password = ref("");
     const confirmPassword = ref("");
 
@@ -129,7 +129,7 @@ export default {
         await userStore.signup({
           email: email.value,
           name: name.value,
-          number: number.value,
+          phoneNumber: phoneNumber.value,
           password: password.value,
         });
 
@@ -146,7 +146,7 @@ export default {
     const CleanInput = () => {
       email.value = "";
       name.value = "";
-      number.value = "";
+      phoneNumber.value = "";
       password.value = "";
       confirmPassword.value = "";
     };
@@ -156,7 +156,7 @@ export default {
         errorStore.SetError("請輸入E-mail!");
       } else if (name.value === "" && showSignUp.value) {
         errorStore.SetError("請輸入名稱!");
-      } else if (number.value === "" && showSignUp.value) {
+      } else if (phoneNumber.value === "" && showSignUp.value) {
         errorStore.SetError("請輸入電話號碼!");
       } else if (password.value === "") {
         errorStore.SetError("請輸入密碼!");
@@ -179,7 +179,7 @@ export default {
       showSignUp,
       email,
       name,
-      number,
+      phoneNumber,
       password,
       confirmPassword,
       ClickChangeType,

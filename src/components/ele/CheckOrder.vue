@@ -10,10 +10,10 @@
       <div class="order-info">{{ orderTime }}</div>
     </div>
     <div class="dish-outframe">
-      <div v-for="buy in selectedOrders" :key="buy.id">
+      <div v-for="buy in selectedOrders" :key="buy.cartItemId">
         <div class="dish-frame">
           <div class="dish-amount">x{{ buy.amount }}</div>
-          <div class="dish-info">{{ buy.name }}</div>
+          <div class="dish-info">{{ buy.dishName }}</div>
           <div class="dish-price">${{ buy.total }}</div>
         </div>
       </div>

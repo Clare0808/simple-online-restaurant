@@ -73,9 +73,9 @@ public class MongoStore {
         }
     }
 
-    public boolean updateOrderAmount(String id, String email, int amount) {
-        if (!ObjectId.isValid(id) || amount < 1 || amount > 99) return false;
-        Query query = new Query(Criteria.where("_id").is(new ObjectId(id)).and("email").is(email));
+    public boolean updateOrderAmount(String cartItemId, String email, int amount) {
+        if (!ObjectId.isValid(cartItemId) || amount < 1 || amount > 99) return false;
+        Query query = new Query(Criteria.where("_id").is(new ObjectId(cartItemId)).and("email").is(email));
         Document order = mongo.findOne(query, Document.class, "orders");
         if (order == null || !(order.get("price") instanceof Number price)) return false;
         Update update = new Update()
